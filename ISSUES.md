@@ -1336,7 +1336,7 @@ Owner asked to test the portal against SQL injection, malicious URLs and other h
 5. **Info: Supabase grants.** `anon` and `authenticated` still hold table privileges (blocked by RLS); revoking them would remove the dependency on RLS staying on.
 6. **Owner to check (could not be read from here):** Vercel project settings (the Vercel tool sees no project in the ItechNova team; `gh` is not installed): preview Deployment Protection, which environments get `ADMIN_PASSWORD` and the database variables, "Sensitive" env vars, Firewall / Attack Challenge Mode. GitHub (repo is **public**): who has write access, branch protection on `main`, Dependabot alerts and secret scanning (free for public repos).
 
-- [x] Findings 1–4 fixed the same day (see below). Finding 5 (revoking `anon` / `authenticated` table grants) needs SQL the owner runs; not done.
+- [x] Findings 1–4 fixed the same day (see below). Finding 5 (revoking `anon` / `authenticated` table grants): SQL in `prisma/sql/2026-11-20-revoke-public-api-grants.sql`, **run by the owner 2026-11-20**. Rechecked: `anon` and `authenticated` have no rights on any of the 7 tables and none by default on new tables, sequences or functions created by `postgres`; `postgres` keeps full rights; the live site (homepage, About, a category, search, feed, a video page) still answers 200. The `supabase_admin` defaults still list the two roles; they only apply to objects Supabase itself creates, and the `postgres` role cannot change them.
 
 ## 🔐 Security Fixes 1–4 — 2026-11-20
 
@@ -1347,3 +1347,18 @@ Owner approved fixes 1–4 from the security test above.
 - **3. Rate limits** (login, suggestions) use `getClientIp()` in `lib/http.js`: `x-real-ip`, then `x-vercel-forwarded-for`, then the first `x-forwarded-for`.
 - **4. Cross-site changes refused:** `requireAdmin` answers 403 to admin changes (not GET) whose `Origin` is another site or whose `Sec-Fetch-Site` is `cross-site`.
 - **Checked locally** (`npm run build`, `next start`, 1-hour test session, made-up ids only): the attack test set grew to 135 checks, all passing (the 3 earlier failures included; new: cross-site Origin and Sec-Fetch-Site → 403, same-site → allowed, wrong types → 400, bad YouTube ids → 400, 61-character topic → 400, `?v=` with injected text → refused). In the browser the admin list loads (292), Stats loads, and a test edit and a bulk change (made-up ids) pass the new checks. The encoded-address gap (`/%61dmin`) only shows on Vercel, so it is checked after deploy.
+- **Live (2026-11-20, `c9f6c4b`):** `/%61dmin` and `/%61dmin/stats` no longer show the admin page; they now get Vercel's generic "500: This page couldn't load" page with no admin content. Public dynamic pages behave the same way when addressed with an encoded letter (`/se%61rch` also gives that 500), so this is how Vercel handles encoded addresses, not this app. `/admin` → login, `/api/admin/*` → 401 (cross-site too), public pages and the sitemap 200, homepage still served from cache. The owner tried an edit and a bulk change on the live admin: both work.
+
+## 🔐 Vercel and GitHub Settings Check — 2026-11-20
+
+Owner is going through the dashboard checklist from the security test (finding 6).
+
+- [x] Vercel → Deployment Protection: Vercel Authentication on (Standard Protection), so preview links need the owner's sign-in.
+- [x] Vercel → Protection Bypass for Automation: empty.
+- [x] Vercel → Environment Variables: all four are type **Secret** (Vercel's current name for Sensitive), redeployed by the owner. The two database URLs are Production only (so preview builds have no database); `YOUTUBE_API_KEY` and `ADMIN_PASSWORD` were Production and Preview; the owner removed Preview, so all four are now Production only. Live after the redeploy: public pages, search (database, not cached), feed, sitemap and a video page 200; `/api/admin/*` 401. The owner signed out and back in: the admin password works.
+- [x] Vercel → Firewall: checked by the owner (Attack Challenge Mode off; traffic normal).
+- [x] Vercel → Members: only the owner. Only one login method is connected, and the owner turned 2FA on for it, so the Vercel account is protected by that provider's 2FA.
+- [~] GitHub → no collaborators (checked by the owner). Still to do: ruleset on `main` (restrict deletions, block force pushes; no required pull requests).
+- [x] GitHub → Dependabot alerts, secret scanning and push protection on (owner). Dependabot security updates stay off.
+- [x] GitHub Apps (owner): Vercel is the only app with access to the repo; Google AI Studio was taken off it. 2FA on GitHub is on.
+- [ ] Still to do: 2FA on Supabase.
