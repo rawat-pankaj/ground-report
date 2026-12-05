@@ -153,7 +153,13 @@ export default async function VideoPage({ params }) {
     uploadDate: video.publishedAt ? new Date(video.publishedAt).toISOString() : undefined,
     embedUrl: `https://www.youtube-nocookie.com/embed/${video.youtubeVideoId}`,
     url: `https://www.peoplelens.in/video/${video.youtubeVideoId}`,
-    author: { "@type": "Organization", name: video.channel.name },
+    // Search Console asks for the author's url: the channel on YouTube, the
+    // real author (our /channel/<slug> page is only a list of their work).
+    author: {
+      "@type": "Organization",
+      name: video.channel.name,
+      url: `https://www.youtube.com/channel/${video.channel.youtubeChannelId}`,
+    },
     inLanguage: video.language || undefined,
   }).replace(/</g, "\\u003c");
 

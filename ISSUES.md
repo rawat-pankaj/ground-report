@@ -1361,4 +1361,18 @@ Owner is going through the dashboard checklist from the security test (finding 6
 - [~] GitHub → no collaborators (checked by the owner). Still to do: ruleset on `main` (restrict deletions, block force pushes; no required pull requests).
 - [x] GitHub → Dependabot alerts, secret scanning and push protection on (owner). Dependabot security updates stay off.
 - [x] GitHub Apps (owner): Vercel is the only app with access to the repo; Google AI Studio was taken off it. 2FA on GitHub is on.
-- [ ] Still to do: 2FA on Supabase.
+- [x] 2FA on Supabase turned on by the owner (2026-12-05).
+
+## 🔎 Search Console Review — 2026-12-05
+
+Owner went through Google Search Console (Domain property `peoplelens.in`) with Claude.
+
+- **Security & Manual actions:** no issues.
+- **Sitemaps:** `https://www.peoplelens.in/sitemap.xml` status Success, last read 29 Nov 2026.
+- **Pages:** 365 indexed, 48 not indexed.
+  - Page with redirect 3, Not found (404) 2, Excluded by noindex 1 (expected: redirects, removed videos, `/search` is noindex on purpose).
+  - Discovered – currently not indexed 28, Crawled – currently not indexed 14. The 14 include a font file, `favicon.ico` and old `/?category=` links crawled in Aug–Sept before the 308 redirect existed (they will move to "Page with redirect"), plus video pages. The four video pages listed (`Xca8tDPu7fE`, `8FeQDnXBup4`, `8k1X1keuHDQ`, `5Jz4X5fW4Pg`) all have **no "Why this matters" note**: thin pages to Google.
+  - Database check (read only): of 300 published videos, **258 have no note** and 5 have one under 150 characters. Writing notes, starting with the four above (then Request indexing), is the main way to get the remaining pages indexed. No code fix.
+- **Video indexing:** 266 video pages indexed, 0 with problems (jump from ~215 to 266 after the video sitemap).
+- **Videos structured data (Enhancements):** 0 invalid, 33 valid (a sample). One non-critical item: **Missing field 'url' (in 'author')** on all 33. **Fixed:** the VideoObject JSON-LD on `/video/<id>` now gives the author's YouTube channel address as `url` (`app/video/[id]/page.jsx`). Checked in a local build. After deploy: owner clicks **Validate fix** on that row.
+- **Core Web Vitals:** no data yet (normal for a small site). **HTTPS:** 45 HTTPS URLs, 0 non-HTTPS.
