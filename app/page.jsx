@@ -30,6 +30,17 @@ export const metadata = {
 // The first PAGE_SIZE stories render here; the "Load more" button fetches the
 // rest in batches from /api/feed.
 
+// Tells Google the site's name for search results (and that "People Lens" is
+// the same site). Fixed text, nothing from the database; `<` escaped like the
+// video pages' JSON-LD.
+const websiteJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "PeopleLens",
+  alternateName: ["People Lens", "peoplelens.in"],
+  url: "https://www.peoplelens.in/",
+}).replace(/</g, "\\u003c");
+
 function FeaturedCard({ video }) {
   return (
     <Link
@@ -116,6 +127,7 @@ export default async function FeedPage() {
 
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: websiteJsonLd }} />
       {/* Headline left, short date right on one line; on a phone the date wraps under the headline. */}
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 style={{ color: "var(--ink)", fontSize: "22px", fontWeight: 700, fontFamily: "'Archivo Narrow', sans-serif", letterSpacing: "0.01em", lineHeight: 1.2 }}>
