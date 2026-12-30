@@ -1358,7 +1358,7 @@ Owner is going through the dashboard checklist from the security test (finding 6
 - [x] Vercel → Environment Variables: all four are type **Secret** (Vercel's current name for Sensitive), redeployed by the owner. The two database URLs are Production only (so preview builds have no database); `YOUTUBE_API_KEY` and `ADMIN_PASSWORD` were Production and Preview; the owner removed Preview, so all four are now Production only. Live after the redeploy: public pages, search (database, not cached), feed, sitemap and a video page 200; `/api/admin/*` 401. The owner signed out and back in: the admin password works.
 - [x] Vercel → Firewall: checked by the owner (Attack Challenge Mode off; traffic normal).
 - [x] Vercel → Members: only the owner. Only one login method is connected, and the owner turned 2FA on for it, so the Vercel account is protected by that provider's 2FA.
-- [~] GitHub → no collaborators (checked by the owner). Still to do: ruleset on `main` (restrict deletions, block force pushes; no required pull requests).
+- [x] GitHub → no collaborators (checked by the owner). Ruleset `protect-main` (owner, 2026-12-30): active on the default branch, rules Restrict deletions and Block force pushes only (no required pull requests), empty bypass list. Checked through the GitHub API.
 - [x] GitHub → Dependabot alerts, secret scanning and push protection on (owner). Dependabot security updates stay off.
 - [x] GitHub Apps (owner): Vercel is the only app with access to the repo; Google AI Studio was taken off it. 2FA on GitHub is on.
 - [x] 2FA on Supabase turned on by the owner (2026-12-05).
@@ -1395,7 +1395,7 @@ Read-only review before new work (no changes until the owner's go-ahead).
    - GHSA-v3w4-h9c5-whmh (proxy query-matcher bypass): the only query matcher is the old `/?category=` redirect; admin is checked in the layout and in `requireAdmin`.
    - GHSA-ccxq-p9j9-rxm5 (`next/font/google` certificates): fonts are self-hosted.
 2. `npm audit`: two moderate, build-time only (`postcss-selector-parser` via Tailwind, `semver` via `sharp`). Visitors can't reach either.
-3. `X-Powered-By: Next.js` header on every response (low). Fix: `poweredByHeader: false` in `next.config.mjs`. **Done (owner approved), same day:** local build passed (homepage still `○ /`) and the header is gone from pages, the feed and admin API answers, with the CSP still present. Not pushed yet.
+3. `X-Powered-By: Next.js` header on every response (low). Fix: `poweredByHeader: false` in `next.config.mjs`. **Done (owner approved), same day:** local build passed (homepage still `○ /`) and the header is gone from pages, the feed and admin API answers, with the CSP still present. Pushed as `5e99ab2`; checked live: no `X-Powered-By` on pages, the feed, the admin redirect or the admin API 401, and CSP and HSTS are still sent. Dependabot dropped to 1 moderate alert (Tailwind's `postcss-selector-parser`, build time only).
 4. Still open: ruleset on `main` in GitHub.
 
 Still holding from the 2026-11-20 test: admin pages redirect to login and admin APIs answer 401 (cross-site POST too). Encoded admin addresses get a generic Vercel 500 with no admin content. Injection strings in search, channel and video addresses are handled safely, bad feed offsets get 400, `/.env` and `/.git/config` give 404, and there are no open redirects. All security headers are present. Supabase: RLS on all 7 tables, and `anon` / `authenticated` have no rights (the advisor lists only the expected "RLS enabled, no policy" info).
@@ -1409,3 +1409,20 @@ Still holding from the 2026-11-20 test: admin pages redirect to login and admin 
   - both JSON-LD blocks, CSP;
   - the hero image through `/_next/image` returns 200; an off-list host is refused with 400.
 - Pushed as `2721bca`. Checked live after the deploy: the site's scripts report Next.js 16.5.3; public pages, 404s, sitemap, feed offsets, the `/?category=` 308, the admin redirect, 401s and cross-site refusal, `/.env` 404, the hero image (200) and off-list image host (400), both JSON-LD blocks and the security headers all behave as before. On push GitHub reported 2 moderate Dependabot alerts (the two build-time packages above); `semver` is cleared in the new lockfile, so Dependabot should drop to 1 after its rescan (the owner can check in GitHub → Security).
+
+## 📦 Upgrade Review and Small Updates — 2026-12-31
+
+**Review (read only):**
+- **Prisma 5.22.0 (Nov 2024) is no longer maintained.** Prisma 5 has had no release since; current lines are 6.x (last Apr 2026), 7.x (`@prisma/client` 7.10.1) and 8.0 (Dec 2026). Low risk today (server only, own database, no advisory against 5.22). Upgrading to 7 changes how it connects (config file, separate driver), so it's half a day to a day of work. Plan it as its own change, after React 19.
+- React 18 → 19: see above (before Next 17).
+- Fine as they are:
+  - Next.js 16.5.3; Node 24.24 locally and 24.x on Vercel (supported to April 2028); npm 11.21.
+  - Tailwind 3.4.19, which npm tags `v3-lts`, still maintained; no reason to move to the v4 rewrite.
+  - Supabase Postgres 17.6; `@vercel/analytics` 2.0.1.
+
+**Small updates (owner approved):** `npm audit fix` and `npm install @vercel/speed-insights@2.1.1 postcss@8.5.35 autoprefixer@10.7.1`, both after a `--dry-run`.
+- `postcss-selector-parser` 6.1.5 → 6.1.6 (inside Tailwind 3's range). **`npm audit`: 0 vulnerabilities.**
+- Speed Insights 2.0.0 → 2.1.1, postcss 8.5.23 → 8.5.35, autoprefixer 10.5.4 → 10.7.1, plus their browser-data helpers. Next, React and Tailwind are unchanged.
+- Local build passed (homepage still `○ /`). Smoke test passed: public pages, a 404, sitemap, feed, admin redirect and 401.
+- The built CSS is **byte-for-byte identical** to the live site's, so nothing visible changes. Speed Insights is still bundled.
+- Not pushed yet.
