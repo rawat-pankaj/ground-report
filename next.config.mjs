@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No "X-Powered-By: Next.js" header: it only tells scanners which
+  // framework's bugs to try (security review 2026-12-30).
+  poweredByHeader: false,
   images: {
     // A YouTube thumbnail for a given video id does not change, so keep optimized
     // copies for 30 days (the default is 60 seconds) to avoid re-processing them.

@@ -1395,7 +1395,7 @@ Read-only review before new work (no changes until the owner's go-ahead).
    - GHSA-v3w4-h9c5-whmh (proxy query-matcher bypass): the only query matcher is the old `/?category=` redirect; admin is checked in the layout and in `requireAdmin`.
    - GHSA-ccxq-p9j9-rxm5 (`next/font/google` certificates): fonts are self-hosted.
 2. `npm audit`: two moderate, build-time only (`postcss-selector-parser` via Tailwind, `semver` via `sharp`). Visitors can't reach either.
-3. `X-Powered-By: Next.js` header on every response (low). Fix: `poweredByHeader: false` in `next.config.mjs`. **Not done; waiting for the owner.**
+3. `X-Powered-By: Next.js` header on every response (low). Fix: `poweredByHeader: false` in `next.config.mjs`. **Done (owner approved), same day:** local build passed (homepage still `○ /`) and the header is gone from pages, the feed and admin API answers, with the CSP still present. Not pushed yet.
 4. Still open: ruleset on `main` in GitHub.
 
 Still holding from the 2026-11-20 test: admin pages redirect to login and admin APIs answer 401 (cross-site POST too). Encoded admin addresses get a generic Vercel 500 with no admin content. Injection strings in search, channel and video addresses are handled safely, bad feed offsets get 400, `/.env` and `/.git/config` give 404, and there are no open redirects. All security headers are present. Supabase: RLS on all 7 tables, and `anon` / `authenticated` have no rights (the advisor lists only the expected "RLS enabled, no policy" info).
@@ -1408,4 +1408,4 @@ Still holding from the 2026-11-20 test: admin pages redirect to login and admin 
   - admin redirect, 401 and cross-site POST refusal;
   - both JSON-LD blocks, CSP;
   - the hero image through `/_next/image` returns 200; an off-list host is refused with 400.
-- Not pushed yet.
+- Pushed as `2721bca`. Checked live after the deploy: the site's scripts report Next.js 16.5.3; public pages, 404s, sitemap, feed offsets, the `/?category=` 308, the admin redirect, 401s and cross-site refusal, `/.env` 404, the hero image (200) and off-list image host (400), both JSON-LD blocks and the security headers all behave as before. On push GitHub reported 2 moderate Dependabot alerts (the two build-time packages above); `semver` is cleared in the new lockfile, so Dependabot should drop to 1 after its rescan (the owner can check in GitHub → Security).
