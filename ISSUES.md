@@ -1380,4 +1380,32 @@ Owner went through Google Search Console (Domain property `peoplelens.in`) with 
 - **Performance (Web search, last 3 months, export 2026-12-05):** 519 impressions, 2 clicks, 142 pages with at least one impression. Growing: Sep 12, Oct 122, Nov 343 impressions, Dec on a similar or higher pace. 84% India; mobile 371 impressions at average position 14, desktop 143 at 46. Video results: 176 impressions, position 19.
   - Most searches are **channel names** (e.g. "sharad sharma on ground": 51 impressions at position 5.8, no clicks; channel pages rank on page 1). People searching a channel's name mostly want the channel on YouTube, so few clicks are expected there.
   - **Topic searches rank low** (e.g. "mri price in delhi" around position 80–100 for `/video/E31K_2Nxtp8`). The pages getting the most impressions mostly have no note (6 of the top 7 video pages); notes in own words are what can lift them.
-  - **Brand search:** "peoplelens" averages position 5 and "people lens" 9 (tiny numbers). Idea: add `WebSite` structured data (name "PeopleLens", alternate name "People Lens") to the homepage so Google knows the site's name; only video pages have JSON-LD today. **Done 2026-12-05:** `app/page.jsx` now carries a fixed `WebSite` JSON-LD block (name, alternate names, url); the homepage stays static (`○ /`).
+  - **Brand search:** "peoplelens" averages position 5 and "people lens" 9 (tiny numbers). Idea: add `WebSite` structured data (name "PeopleLens", alternate name "People Lens") to the homepage so Google knows the site's name; only video pages have JSON-LD today. **Done 2026-12-05:** `app/page.jsx` now carries a fixed `WebSite` JSON-LD block (name, alternate names, url); the homepage stays static (`○ /`). Checked live after the deploy: the block is on the homepage, served prerendered. Owner requested indexing of the homepage in Search Console (2026-12-05).
+
+## 🛡️ Security Review and Next.js 16.5.3 — 2026-12-30
+
+Read-only review before new work (no changes until the owner's go-ahead).
+
+**Findings**
+1. **Next.js 16.4.6 was in range of all 8 advisories fixed in 16.5.2 (15 Dec 2026).** They were on Next's own security page but not yet in the database `npm audit` reads, so the audit showed nothing. Checked each against PeopleLens; none is exploitable as built:
+   - GHSA-4f2j-f7g9-g3gf (credential leak via Server Action redirect chains): no Server Actions.
+   - GHSA-rq6j-fh97-5944 (custom `distDir` inside `public/`): default output folder.
+   - GHSA-88fg-wmqf-r2vf (HEAD on streaming Route Handlers), GHSA-8887-pcm3-cj28 (TIFF), GHSA-7v27-pfr2-q832 (PNG via remotePatterns): only affect servers you run yourself, and on Vercel the image optimiser accepts only YouTube image hosts.
+   - GHSA-v7pf-f7p7-pj9g (XSS via `<Link>` href from user input): every link target is a database id or slug, or fixed text; the admin nomination link encodes the input into a fixed admin path.
+   - GHSA-v3w4-h9c5-whmh (proxy query-matcher bypass): the only query matcher is the old `/?category=` redirect; admin is checked in the layout and in `requireAdmin`.
+   - GHSA-ccxq-p9j9-rxm5 (`next/font/google` certificates): fonts are self-hosted.
+2. `npm audit`: two moderate, build-time only (`postcss-selector-parser` via Tailwind, `semver` via `sharp`). Visitors can't reach either.
+3. `X-Powered-By: Next.js` header on every response (low). Fix: `poweredByHeader: false` in `next.config.mjs`. **Not done; waiting for the owner.**
+4. Still open: ruleset on `main` in GitHub.
+
+Still holding from the 2026-11-20 test: admin pages redirect to login and admin APIs answer 401 (cross-site POST too). Encoded admin addresses get a generic Vercel 500 with no admin content. Injection strings in search, channel and video addresses are handled safely, bad feed offsets get 400, `/.env` and `/.git/config` give 404, and there are no open redirects. All security headers are present. Supabase: RLS on all 7 tables, and `anon` / `authenticated` have no rights (the advisor lists only the expected "RLS enabled, no policy" info).
+
+**Upgrade (owner approved):** `npm install next@16.5.3 --save-exact`, after a `--dry-run`. It changed only Next's own packages: the new `@next/safe-image-optimization` platform builds, plus `sharp` 0.35.6, which also cleared the `semver` warning. One moderate audit warning remains (Tailwind's `postcss-selector-parser`).
+- Local build passed; the route table is unchanged and the homepage is still `○ /`.
+- Local smoke test passed:
+  - public pages, search (including a script-tag query), category, channel and video pages, with 404s for unknown slugs and ids;
+  - sitemap, robots, `/api/feed` (offset 48 OK, 49 refused), the `/?category=` 308;
+  - admin redirect, 401 and cross-site POST refusal;
+  - both JSON-LD blocks, CSP;
+  - the hero image through `/_next/image` returns 200; an off-list host is refused with 400.
+- Not pushed yet.
