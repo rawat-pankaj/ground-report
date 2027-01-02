@@ -26,7 +26,7 @@ database still carry that name.)
   nominations (reader suggestions), and two small tables that rate-limit the
   suggestion form and admin login.
 
-**Stack:** Next.js 16 (App Router), React 18, Tailwind 3, Prisma 5, Postgres on
+**Stack:** Next.js 16 (App Router), React 19, Tailwind 3, Prisma 5, Postgres on
 Supabase, hosted on Vercel. Use Node 22 or newer.
 
 ## 1. Get a YouTube API key (free)

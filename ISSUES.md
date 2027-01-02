@@ -916,7 +916,7 @@ Parked item from the 2026-10-22 security re-check, done on request.
 - Browser check: desktop home page renders; at phone width the search icon opens and closes the drop-down box (focus lands in the input), no horizontal overflow, no console errors, all images load.
 
 **New warning:** the build now prints "React 18 support is deprecated in Next.js 16 and will be removed in Next.js 17. Please upgrade to React 19." Nothing breaks on 16.x.
-- [ ] Plan a React 19 upgrade before moving to Next.js 17 (check `react`, `react-dom` and anything depending on them; run a local build and the same smoke test).
+- [x] Plan a React 19 upgrade before moving to Next.js 17 (done 2027-01-02, see "React 19 Upgrade — 2027-01-02") (check `react`, `react-dom` and anything depending on them; run a local build and the same smoke test).
 
 **Left alone:** `npm audit` reports 4 findings (2 moderate, 2 high) in other packages (for example `source-map-js`); unrelated to this upgrade. `npm audit fix` can move minor versions (it did once before), so any fix should be reviewed first.
 - [x] Review the `npm audit` findings and fix them deliberately (not with a blind `audit fix`). Done 2026-10-31, see "npm Audit Fix" at the end of this file.
@@ -1373,6 +1373,8 @@ Owner went through Google Search Console (Domain property `peoplelens.in`) with 
   - Page with redirect 3, Not found (404) 2, Excluded by noindex 1 (expected: redirects, removed videos, `/search` is noindex on purpose).
   - Discovered – currently not indexed 28, Crawled – currently not indexed 14. The 14 include a font file, `favicon.ico` and old `/?category=` links crawled in Aug–Sept before the 308 redirect existed (they will move to "Page with redirect"), plus video pages. The four video pages listed (`Xca8tDPu7fE`, `8FeQDnXBup4`, `8k1X1keuHDQ`, `5Jz4X5fW4Pg`) all have **no "Why this matters" note**: thin pages to Google.
   - Database check (read only): of 300 published videos, **258 have no note** and 5 have one under 150 characters. Writing notes, starting with the four above (then Request indexing), is the main way to get the remaining pages indexed. No code fix.
+  - **2027-01-02:** owner wrote notes for all four; checked live (each page carries its note as the description). `Xca8tDPu7fE`'s note (45 characters) repeats part of the video title; the owner chose to request indexing as is. Owner requested indexing for all four in Search Console (2027-01-02). Recheck in Search Console URL inspection in 1–2 weeks; if that page stays "Crawled – currently not indexed", give it a longer note in own words.
+  - **2027-01-02, top-impression pages:** owner wrote notes for `E31K_2Nxtp8` (MRI in Delhi, 206 characters), `g0tGYOWlE_o` (Sonagachi, 62 characters, close to the title) and `bunZDrDOMBg` (Musahar, 294 characters); all checked live. Suggested: lengthen the Sonagachi note, and add search words (Bihar, Dalit, caste, rat catchers) to the Musahar one. Owner chose to request indexing as is and requested it for all three (2027-01-02); recheck these three in 1–2 weeks along with the four above.
 - **Video indexing:** 266 video pages indexed, 0 with problems (jump from ~215 to 266 after the video sitemap).
 - **Videos structured data (Enhancements):** 0 invalid, 33 valid (a sample). One non-critical item: **Missing field 'url' (in 'author')** on all 33. **Fixed:** the VideoObject JSON-LD on `/video/<id>` now gives the author's YouTube channel address as `url` (`app/video/[id]/page.jsx`). Checked in a local build and live after the deploy (two video pages show the channel url). Owner clicked **Validate fix** on that row (2026-12-05); Google rechecks over the following days to weeks.
 - **Core Web Vitals:** no field data yet (normal for a small site). Measured by Claude in the browser at phone size (fast connection; PageSpeed API was out of quota): homepage LCP 2.2 s on the first, cold visit and 0.36 s after, CLS 0.016; video page LCP 0.64 s (the title), CLS 0; category page LCP 0.5 s, CLS 0. Server response 30–45 ms. All inside Google's "good" limits (LCP under 2.5 s, CLS under 0.1). Worth a PageSpeed Insights run on a slow-phone profile another day.
@@ -1414,7 +1416,7 @@ Still holding from the 2026-11-20 test: admin pages redirect to login and admin 
 
 **Review (read only):**
 - **Prisma 5.22.0 (Nov 2024) is no longer maintained.** Prisma 5 has had no release since; current lines are 6.x (last Apr 2026), 7.x (`@prisma/client` 7.10.1) and 8.0 (Dec 2026). Low risk today (server only, own database, no advisory against 5.22). Upgrading to 7 changes how it connects (config file, separate driver), so it's half a day to a day of work. Plan it as its own change, after React 19.
-- React 18 → 19: see above (before Next 17).
+- React 18 → 19: **done 2027-01-02** (see "React 19 Upgrade — 2027-01-02").
 - Fine as they are:
   - Next.js 16.5.3; Node 24.24 locally and 24.x on Vercel (supported to April 2028); npm 11.21.
   - Tailwind 3.4.19, which npm tags `v3-lts`, still maintained; no reason to move to the v4 rewrite.
@@ -1425,4 +1427,16 @@ Still holding from the 2026-11-20 test: admin pages redirect to login and admin 
 - Speed Insights 2.0.0 → 2.1.1, postcss 8.5.23 → 8.5.35, autoprefixer 10.5.4 → 10.7.1, plus their browser-data helpers. Next, React and Tailwind are unchanged.
 - Local build passed (homepage still `○ /`). Smoke test passed: public pages, a 404, sitemap, feed, admin redirect and 401.
 - The built CSS is **byte-for-byte identical** to the live site's, so nothing visible changes. Speed Insights is still bundled.
-- Not pushed yet.
+- Pushed as `7e32be0`. Checked live: public pages, a 404, sitemap, feed, admin redirect and 401, hero image all as before; live CSS byte-for-byte identical to before; still Next.js 16.5.3, no `X-Powered-By`, CSP present, Speed Insights bundled. At push time GitHub still listed 1 Dependabot alert (before its rescan of the new lockfile).
+
+## ⚛️ React 19 Upgrade — 2027-01-02
+
+**Impact analysis first (owner asked for minimum downtime):**
+- Next 16's App Router uses its own bundled React (`next/dist/compiled/react`, 19.3.0-canary) for every page, whatever `package.json` says. The live homepage scripts already reported `19.3.0-canary-89d7b2b4-20261123`, so visitors were already on React 19. The installed `react`/`react-dom` 18.3.1 only mattered for the few non-App-Router parts and for the "React 18 support goes away in Next 17" warning.
+- Code scan: none of the APIs React 19 removes (`propTypes`/`defaultProps`, `forwardRef`, string refs, `ReactDOM.render`, `findDOMNode`, legacy context, class lifecycles). The two search forms use `action="/search"` as a plain HTML form (unchanged in 19).
+- Peers: Next 16.5.3, `@vercel/analytics` and `@vercel/speed-insights` all accept React 19. Dry run: only `react`, `react-dom` and `scheduler` change; `loose-envify` and `js-tokens` go.
+- Downtime: none expected. Vercel switches to a new deployment only after its build succeeds; Instant Rollback brings the previous one back if needed.
+
+**Done:** `react` and `react-dom` ^18.3.1 → ^19.3.1. `npm ls` shows a single React; `npm audit` 0 vulnerabilities.
+
+**Checked locally (`npx next start`, port 3123):** build passes with no warnings (the React 18 notice is gone); homepage still `○ /`. Homepage, video, category, channel, search, about, suggest (both tabs) and admin login 200; unknown page 404 with the latest stories; `/admin` 307, admin API 401, feed bad offset 400, `/?category=` 308; CSP present. In the browser: grid, category menu, infinite scroll, header date, video note and player all work; no React or hydration errors in the console (only the Vercel Analytics/Speed Insights scripts, which exist only on Vercel).

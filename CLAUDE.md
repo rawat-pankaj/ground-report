@@ -3,7 +3,7 @@
 Hand-curated portal of independent Indian YouTube journalism. Nothing appears on the public site unless the owner (Pankaj, sole developer/admin/curator) chose it. Live at https://www.peoplelens.in (canonical host is `www`; the bare domain redirects). Formerly "Ground Report"; the GitHub repo and local folder keep the name `ground-report`.
 
 ## Stack and coordinates
-- Next.js **16.5.3, exact pin** (App Router, Turbopack), React 18 (the build warns that React 18 support goes away in Next 17), Tailwind 3, Prisma 5 + Supabase Postgres (RLS on), Vercel Hobby (auto-deploys `main`, Node 24.x, functions pinned to Mumbai `bom1` in `vercel.json`).
+- Next.js **16.5.3, exact pin** (App Router, Turbopack), React 19.3 (Next 16's App Router pages already ran on its bundled React 19; the installed version now matches), Tailwind 3, Prisma 5 + Supabase Postgres (RLS on), Vercel Hobby (auto-deploys `main`, Node 24.x, functions pinned to Mumbai `bom1` in `vercel.json`).
 - Repo: github.com/rawat-pankaj/ground-report. Local path: `D:\Projects\ground-report` (Windows, PowerShell).
 - Supabase: project **"PeopleLens"** (ref `vhuzrnjcadpwlzpqufmv`, Mumbai `ap-south-1`), organization "ItechNova". The only project; connections use the ref, not the names.
 - Env vars (never commit `.env`, never print its values): `POSTGRES_PRISMA_URL` (pooled, Prisma `url`), `POSTGRES_URL_NON_POOLING` (direct, Prisma `directUrl`), `YOUTUBE_API_KEY`, `ADMIN_PASSWORD`. `.env.example` and the README list the same four.
@@ -47,5 +47,5 @@ Hand-curated portal of independent Indian YouTube journalism. Nothing appears on
 
 ## Pending and parked (detail in `ISSUES.md`)
 - Next up: nomination email alerts and a notes export; RSS feed. (Admin sort/filter and bulk edit, the video sitemap and the Admin → Notes check are done.)
-- Parked: click-to-play video on video pages; a "who runs PeopleLens" line on the About page; matching the "Why this matters" label to the note's language; React 19 upgrade before Next 17.
+- Parked: click-to-play video on video pages; a "who runs PeopleLens" line on the About page; matching the "Why this matters" label to the note's language.
 - Unscheduled ideas are listed only in `ISSUES.md` ("Ideas, not scheduled" under "Still open").
