@@ -30,26 +30,26 @@ export async function POST(request) {
   const ip = getClientIp(request);
   const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
 
+  // Record this attempt FIRST, then count, so the count includes it. Counting
+  // first let many attempts sent at the same moment all see "fewer than 5" and
+  // all be tried (security review 2027-01-02). Refused attempts are recorded
+  // too, so hammering keeps the address locked out. Awaited and not caught: a
+  // write that silently failed would leave the counter at zero and switch the
+  // limit off, so a database error refuses the login instead.
+  await prisma.loginAttempt.create({ data: { ipAddress: ip } });
   const recentAttempts = await prisma.loginAttempt.count({
     where: { ipAddress: ip, createdAt: { gte: windowStart } },
   });
+  await prisma.loginAttempt
+    .deleteMany({ where: { createdAt: { lt: windowStart } } })
+    .catch(() => {});
 
-  if (recentAttempts >= RATE_LIMIT_MAX) {
+  if (recentAttempts > RATE_LIMIT_MAX) {
     return NextResponse.json(
       { error: "Too many login attempts. Please try again in a few minutes." },
       { status: 429, headers: { "Cache-Control": "no-store" } }
     );
   }
-
-  // Record this attempt BEFORE checking the password. This must be awaited:
-  // serverless functions can be frozen the moment a response is returned, so
-  // an un-awaited write may never reach the database — which would leave the
-  // counter at zero and silently disable the rate limit entirely.
-  // Logins are rare, so the added latency here is irrelevant.
-  await prisma.loginAttempt.create({ data: { ipAddress: ip } }).catch(() => {});
-  await prisma.loginAttempt
-    .deleteMany({ where: { createdAt: { lt: windowStart } } })
-    .catch(() => {});
 
   const body = await readJson(request);
   if (!body || typeof body !== "object") return badBody();

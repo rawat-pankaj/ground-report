@@ -676,7 +676,7 @@ When adding videos, the **Place** field is now pre-filled with a suggestion the 
 
 **Known limits:** a village/district not in the list gets no suggestion; with two places in one title the first wins; description matching can pick up a channel's home city (hence review before publishing).
 
-- [ ] **Optional: "suggest places for existing videos"** — a one-off admin action that fills only *empty* places and shows a list to approve before saving anything. Two older videos (e.g. one titled "Delhi में 10 October को हुए Protests…") have no place because they were added before this shipped.
+- [x] **Optional: "suggest places for existing videos"** (done: Admin → Tools → Places, rebuilt 2026-11-12; see "Place Backfill Rebuilt". On 2027-01-02, 78 of 311 published videos still had no place, mostly ones the keyword matching can't place) — a one-off admin action that fills only *empty* places and shows a list to approve before saving anything. Two older videos (e.g. one titled "Delhi में 10 October को हुए Protests…") have no place because they were added before this shipped.
 - [ ] Add more cities/districts if suggestions miss often (send misses and the expected place).
 
 ---
@@ -902,7 +902,7 @@ Goal: give the stories more room at the top of the landing page (about 285 px of
 - [x] Shorten the date and headline line (mockup options D1 headline left plus short date right, D2 headline only, D3 date inline). **Decided 2026-10-30: D1.** The headline is on the left and the short date ("Fri, 30 Oct 2026", built from `Intl` parts because the en-IN format adds a comma after the month) on the right of one line (`app/page.jsx`); on a phone the date wraps under the headline, which saves little there. About 30 px saved on desktop. (The owner flipped between D1 and "leave as is" while this was being built; the last choice, D1, is what shipped.) The "Category" label above the pills was hidden separately (see "Category label").
 - [ ] Modern header directions M1 (light bar), M2 (search-first blue band), M3 (ribbon plus underline tabs) were mocked up on a design canvas (https://claude.ai/artifact/4ReLzXj9QPE9SHfXqM1yM6, private). Only M1's search pill was taken so far; the rest is parked.
 - [x] The `/search` results page showed its own large search box under the bar's pill on wide screens. No longer an issue: since the bar's pill and icon appear on the home page only (`f4598d1`), `/search` has just its own box, which is kept (it is prefilled with the query and is the only way to refine a search from the results page).
-- [ ] **Parked (owner, 2026-10-28):** `/search` with no query shows only the box and a hint, so it looks empty (for example when opened from a typed address). Idea: fill that case with the category chips and the latest stories (mockup option S3 from the phone search options). Small; not started.
+- [x] **Parked (owner, 2026-10-28), since done (`917c8e9`, checked live 2027-01-02: 8 topic chips and 4 latest stories on `/search` with no query, and after a search that finds nothing):** `/search` with no query shows only the box and a hint, so it looks empty (for example when opened from a typed address). Idea: fill that case with the category chips and the latest stories (mockup option S3 from the phone search options). Small; not started.
 
 ## ⬆️ Next.js 16.4.1 Upgrade — 2026-10-28
 
@@ -1498,3 +1498,26 @@ Owner picked mockup **Option C** (preview card plus automatic checks) and asked 
 - YouTube helper with real ids: title, channel, date, length (19:58, 54:22) and an `i.ytimg.com` thumbnail; a made-up id comes back missing (unavailable).
 - Admin page with a 10-minute test session (deleted afterwards): the real page (0 pending, 6 reviewed with dates); sample suggestions fed in the browser show each case as in the mockup, thumbnails load under the CSP, no sideways scroll at 375px. Add video from "Review & pick" looks the video up by itself, and its save request (blocked in the test page) carries `nominationId`.
 - Not tested locally (would write to the live database): a real suggestion being saved, and the approval after a real publish. Owner to try on the live site.
+
+**Pushed as `cbc3e1b`; checked live (2027-01-02):** `/suggest` has no tabs and the new intro; its description is the new one; the About page has the new line (old channel wording gone). The live API refuses an empty input, a channel link and a look-alike host (400) and answers a youtu.be link to a published video with its page (409). Other pages 200, admin page 307, admin API 401. Nothing saved (still 6 suggestions, 310 videos). **Owner end-to-end test on the live site (2027-01-02): all worked** (suggested a new video, the card showed the preview and checks, Review & pick looked it up, Publish saved it and the suggestion moved to Reviewed as approved).
+
+## 🔒 Code Review and Security Fixes — 2027-01-02
+
+Owner asked for a full review (old code to remove for speed, security holes), results only; then picked "Security fixes first".
+
+**Review results (not implemented unless noted)**
+- Speed: S1 serve video/category/channel pages from the Vercel cache (built per visit: 0.2–0.5 s first byte vs 0.13 s for the cached homepage; needs a way to stop made-up addresses filling the cache). S2 click-to-play (parked item; the YouTube player loads about 0.5–1 MB on every video page). S3 remove the unused `?language=` plumbing (`lib/feed.js`, `app/api/feed/route.js`, `app/LoadMore.jsx`, `app/CategoryPills.jsx`). S4 index on `Video.channelId` (Supabase advisor). S5 smaller Published Videos payload (about 280 KB).
+- Old code: unused `timeAgo()` in `app/StoryCard.jsx`; `normalizeLanguage`/`normalizeBeatTags` copied in two admin routes; a local `slugify` in the categories route; beat tags saved on all 310 videos but never shown or searched (use in search or stop asking); `Channel.lastBrowsedAt` written, never read.
+- Security: X1 login limit bypassable with simultaneous attempts (**fixed**). X2 Suggest form: cross-site posts, duplicates, same timing gap (**fixed**). X3 database certificate not checked (pending). X4 sessions last 30 days (owner: keep). X5 encoded admin addresses give a generic error page, no data (owner: leave). X6 Published Videos, Link check and Places stop at 500 videos (311 now; lift before about 450).
+- Checked fine: `npm audit` 0, headers present, every admin API checks the session, inputs checked, no secrets in errors, RLS notes intended, fonts/CSS/images lean.
+
+**Fixes (X1, X2)**
+- `app/api/auth/login/route.js`: the attempt is saved first, then counted (more than 5 in 15 minutes: 429); refused attempts count; a failed save refuses the login instead of switching the limit off.
+- `app/api/nominations/route.js`: cross-site posts refused (403, `isSameOrigin` from `lib/adminAuth.js`); every try counts and is saved before counting (more than 10 per hour: 429); old-row cleanup awaited; a video already pending is not saved again and the visitor gets the usual thank-you (owner's choice).
+
+**Checked locally** (`npx next start`, live database; owner agreed to temporary rate-limit rows, all under test or local addresses and cleared automatically within an hour; no suggestion or video written: 7 suggestions, 311 videos before and after)
+- Build passes.
+- Suggest: cross-site by `Sec-Fetch-Site` and by `Origin` → 403; published video → 409; 12 sent at once → all 429; one at a time → 10 × 400 then 429; the /suggest page itself still reaches the API (same-site).
+- Login: 8 wrong passwords at once → all 429 (none checked); one at a time → 5 × 401 then 429.
+- Not tested locally (would write a real suggestion): the duplicate-pending skip. Owner to try live: suggest the same new video twice, see one card.
+
