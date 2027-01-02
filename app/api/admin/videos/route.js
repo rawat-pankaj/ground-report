@@ -6,6 +6,7 @@ import { uniqueSlug } from "../../../../lib/slug";
 import { normalizePlace } from "../../../../lib/places";
 import { pingIndexNow } from "../../../../lib/indexnow";
 import { requireAdmin } from "../../../../lib/adminAuth";
+import { parseVideoId } from "../../../../lib/videoId";
 
 export const dynamic = "force-dynamic";
 
@@ -158,6 +159,21 @@ export async function POST(request) {
       },
     });
     created.push(video);
+  }
+
+  // Added from a visitor suggestion (Review & pick on Suggested): mark that
+  // suggestion approved, but only if it is still pending and is for one of
+  // the videos just saved. Best effort: the videos are already saved.
+  if (typeof body.nominationId === "string" && /^[\w-]{1,40}$/.test(body.nominationId)) {
+    const nomination = await prisma.nomination
+      .findUnique({ where: { id: body.nominationId }, select: { id: true, status: true, input: true } })
+      .catch(() => null);
+    const savedIds = new Set(created.map((v) => v.youtubeVideoId));
+    if (nomination?.status === "pending" && savedIds.has(parseVideoId(nomination.input))) {
+      await prisma.nomination
+        .update({ where: { id: nomination.id }, data: { status: "approved", reviewedAt: new Date() } })
+        .catch(() => {});
+    }
   }
 
   revalidateTag("videos");

@@ -79,8 +79,8 @@ export default function AboutPage() {
         Anyone can contribute
       </p>
       <p style={{ fontSize: "14px", lineHeight: 1.7, color: "var(--ink-soft)", marginBottom: "14px" }}>
-        Found a report worth sharing? Send it across and a human will review it before it appears
-        here. Suggestions are welcome for individual videos or for channels worth following.
+        Found a report worth sharing? Send us the link to the video and a human will watch it
+        before it appears here.
       </p>
 
       <a href="/suggest" className="btn btn-primary">

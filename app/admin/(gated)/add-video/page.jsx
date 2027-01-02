@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import NoteHint from "../../NoteHint";
 
@@ -54,6 +54,9 @@ function NoteDraftField({ note, setNote, suggestedNote, description, title, show
 function AddVideoInner() {
   const searchParams = useSearchParams();
   const [input, setInput] = useState(searchParams.get("video") || "");
+  // Set when opened from Admin → Suggested ("Review & pick"): saving the video
+  // then marks that suggestion approved (app/api/admin/videos/route.js).
+  const nominationId = searchParams.get("nomination") || "";
   const [result, setResult] = useState(null);
   const [language, setLanguage] = useState("");
   const [beatTags, setBeatTags] = useState("");
@@ -87,6 +90,15 @@ function AddVideoInner() {
     setShowDescription(false);
   }
 
+  // From Suggested (?video=…): look the video up straight away, once.
+  const autoLookedUp = useRef(false);
+  useEffect(() => {
+    if (autoLookedUp.current || !searchParams.get("video")) return;
+    autoLookedUp.current = true;
+    handleLookup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function handlePublish() {
     if (!result) return;
     setStatus("saving");
@@ -108,11 +120,12 @@ function AddVideoInner() {
         ],
         language,
         beatTags,
+        ...(nominationId ? { nominationId } : {}),
       }),
     });
     setStatus("idle");
     if (res.ok) {
-      window.location.href = "/admin";
+      window.location.href = nominationId ? "/admin/nominations" : "/admin";
     } else {
       const data = await res.json();
       setError(data.error || "Could not save video");

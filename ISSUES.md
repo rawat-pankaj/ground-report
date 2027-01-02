@@ -1320,7 +1320,7 @@ The owner found the new filters messy (each dropdown on its own full-width line)
 - **Folded rows** (`app/admin/page.jsx`): one ~58px line per video (thumbnail, title, channel · place · language · topics, badges Featured / Hidden / Note or No note). Click to open the editor in place: Place, **Language as a Hindi / English / Not set dropdown** (was free text), topics, the note, then Hide, Set as featured, View page, and Remove set apart on the right. Saved values now update the folded row and the filter counts straight away. "Featured" is shown once (was twice). The unused **beat-tags box is no longer shown** (the data and API stay; beat tags is still only an idea). Links from Admin → Notes (`/admin#v-<id>`) open that video's row. One "+ Add" button replaces "+ Video" / "+ Channel".
 - **Small fixes:** Link check's description is no longer all-caps monospace; Stats shows Hindi / English instead of hi / en.
 - **Checked locally** (`npm run build`, `next start`, 1-hour test session, all saving blocked in the test page): filters sit on one line at 1280px; 292 rows at 58px each; the Suggested badge shows 1; "No place" filters to 77 of 292; Tools and Add sub-tabs mark the right page; `/admin#v-…` opens that row; Stats shows Hindi 239 / English 53; at phone width (375px) nothing scrolls sideways. Saving from the new editor is for the owner to try on the live site. **Live (2026-11-20):** `bfb7a76` deployed; public pages answer 200, `/admin` still sends visitors to login, and the live stylesheet has the new admin styles. The owner checked the admin pages: the menu, the one-line filters with counts, and a real place or language edit (Saved, and the folded row updated) all work.
-- **Not done (Option B ideas, not scheduled):** side menu, table view with an edit panel, a merged Add page that detects the link type, a single Checks page with last results, thumbnails and titles on Suggested Videos.
+- **Not done (Option B ideas, not scheduled):** side menu, table view with an edit panel, a merged Add page that detects the link type, a single Checks page with last results, thumbnails and titles on Suggested Videos (**done 2027-01-02**, see "Suggest a Video: Videos Only, Suggested Page Option C — 2027-01-02").
 
 ## 🔐 Security Test: End-User and Admin — 2026-11-20
 
@@ -1469,3 +1469,32 @@ Owner asked for the Prisma 5 → 7 upgrade (maintenance: Prisma 5 gets no more f
 - **`.gitattributes`:** `* text=auto eol=lf`, plus `binary` for fonts and images. Git now keeps LF in the repository and in the working folder whatever `core.autocrlf` says (this machine has `true` in Git for Windows' system config), so the "LF will be replaced by CRLF" warnings stop. The repository already stored every text file as LF; the 15 files checked out as CRLF were converted to LF in place (no content change; `git add --renormalize .` changed nothing else). `git ls-files --eol`: 92 text files `i/lf w/lf`, 10 binary.
 - **`engines`:** `"node": "24.x"` in `package.json`, matching Vercel's project setting (24.x) and local Node 24.24; Prisma 7 needs 20.19+, 22.12+ or 24+. Vercel follows this field over the dashboard setting, so the Node version now lives in the repo.
 - Local build passes, homepage still `○ /`; `npm audit` 0.
+- Pushed as `28ee0b1` (the commit printed no CRLF warnings); checked live: pages, feed, sitemap, search, 404, admin 307/401 and the old-link 308 as before; a font file served live is byte-identical to the repository copy (binary files untouched).
+
+## 📥 Suggest a Video: Videos Only, Suggested Page Option C — 2027-01-02
+
+Owner picked mockup **Option C** (preview card plus automatic checks) and asked to drop channel suggestions from the public site. Owner's answers: format-only link check; an already-published video shows its page instead of being saved; automatic approval when the video is added; old channel suggestions stay under Reviewed.
+
+**Public**
+- `/suggest` (`app/suggest/page.jsx`): no channel/video tabs; "Video link", "What does this report cover?", optional contact. New intro: "Seen a ground report on YouTube that more people should watch? Send us the link and we'll review it by hand." After sending: "A human will watch it before it's added to the feed" and a "Suggest another video" button.
+- Link check in the browser and on the server with `lib/videoId.js` (`parseVideoId`, now also used by `lib/youtube.js`): watch links (www, m., music.), youtu.be, /shorts/, /live/, /embed/, or a bare 11-character id; channel links, other sites (including look-alikes such as `youtube.com.evil.com`) and free text get "Please paste a link to a YouTube video…". No YouTube request on submit.
+- `POST /api/nominations`: saves `type: "video"` with the link stored as `https://www.youtube.com/watch?v=<id>` (tracking and time parameters dropped); an already-published video answers 409 with its page, shown as "Good pick — this video is already on PeopleLens: <title>", and nothing is saved; the reply no longer returns the saved row (`{ ok: true }`). Rate limit unchanged (10 per hour per connection).
+- About page and the `/suggest` description (search results, link previews) now mention videos only.
+
+**Admin → Suggested** (`app/admin/(gated)/nominations/page.jsx`, `app/api/admin/nominations/route.js`)
+- Pending suggestions show the thumbnail (plain `<img>` from `i.ytimg.com`), title, channel, YouTube date and length (`getVideoPreviews` in `lib/youtube.js`: one `videos.list` call, 1 quota unit per 50 per page visit), the visitor's reason and contact.
+- Checks: "Not added yet" / "Already published on PeopleLens" / "On PeopleLens but hidden" / "Video unavailable (deleted or private)" / "Not a video link", and "Channel already on PeopleLens · N videos" or "New channel" (database, free). If YouTube can't be asked, the page says "Previews unavailable" and still works.
+- Buttons: "Review & pick" (hidden for unavailable videos), "Watch on YouTube ↗", "Reject"; an already-published video gets "Open its page" and "Mark approved" instead. Cards stack on phones.
+- Reviewed list unchanged apart from the review date.
+
+**Approval:** "Review & pick" opens Add video with `?video=<id>&nomination=<id>`, which now looks the video up straight away; publishing sends `nominationId`, and `POST /api/admin/videos` marks that suggestion approved if it is still pending and is for the video just saved; then it returns to Suggested.
+
+**No database change.** Old suggestions keep `type` `channel`/`video`.
+
+**Checked locally** (`npx next start`, live database; nothing written: 6 suggestions, 310 videos and channel timestamps unchanged afterwards)
+- Build passes; `/` and `/suggest` static.
+- API: empty, channel link, free text, other site, look-alike host, non-text input and bad JSON all 400 with the message; youtu.be and /shorts/ links to a published video 409 with its page.
+- Form in the browser: a channel link shows the message without sending; a published video shows "Good pick — this video is already on PeopleLens" with a link to `/video/bunZDrDOMBg`.
+- YouTube helper with real ids: title, channel, date, length (19:58, 54:22) and an `i.ytimg.com` thumbnail; a made-up id comes back missing (unavailable).
+- Admin page with a 10-minute test session (deleted afterwards): the real page (0 pending, 6 reviewed with dates); sample suggestions fed in the browser show each case as in the mockup, thumbnails load under the CSP, no sideways scroll at 375px. Add video from "Review & pick" looks the video up by itself, and its save request (blocked in the test page) carries `nominationId`.
+- Not tested locally (would write to the live database): a real suggestion being saved, and the approval after a real publish. Owner to try on the live site.
