@@ -102,6 +102,16 @@ async function load(id) {
   }
 }
 
+// Ready-made pages, like the homepage: none is built in advance; each video's
+// page is built on its first visit, kept in Vercel's cache and served from
+// there until an admin change revalidates the "videos" tag. A made-up 11-character
+// id is kept too, as a "not found" page, under the same tag (so an admin change
+// clears it); ids of any other shape are turned away in proxy.js before they
+// get here, so they never reach the cache.
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const data = await load(id);

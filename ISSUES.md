@@ -1521,3 +1521,24 @@ Owner asked for a full review (old code to remove for speed, security holes), re
 - Login: 8 wrong passwords at once → all 429 (none checked); one at a time → 5 × 401 then 429.
 - Not tested locally (would write a real suggestion): the duplicate-pending skip. Owner to try live: suggest the same new video twice, see one card.
 
+
+**Checked live after `43bc6bc` (2027-01-02):** cross-site posts to `/api/nominations` refused (403, by `Origin` and by `Sec-Fetch-Site`); from the site, a published video still 409; all public pages 200, admin 307/401. Duplicate check on the live site: the same test video (`zzTESTzz001`, made-up id) suggested twice in two link shapes, both answered the thank-you, **one** row saved (the first reason); owner to reject it in Admin → Suggested. Sign-in route live: wrong password 401, bad body 400 (both count as tries). Owner signed in with the real password on the live site and rejected the test card: **all working**.
+
+## ⚡ Cached Video and Topic Pages (S1) — 2027-01-02
+
+From the code review (S1). Video and category pages were built on every visit (0.2–0.5 s to first byte, occasional ~1 s cold starts); the homepage is served from Vercel's cache in about 0.13 s.
+
+**Checked before deciding:** a local experiment showed ISR also caches "not found" pages, including for made-up addresses, and on Hobby ISR writes are capped (200,000 units/month, 8 KB each; going over can pause the team). Owner's usage for the last 30 days: ISR writes 854 / 200,000; function invocations 31,576 / 1,000,000. Estimate with S1: at most about 3,000 units per edit day (every video and topic page rebuilt once), roughly 45,000 a month in the worst case. Filling the allowance with fake addresses would take about 40,000 made-up requests. A Vercel Firewall rate-limit rule is an optional extra (billed per request; not set up).
+
+**Change**
+- `app/video/[id]/page.jsx`, `app/category/[slug]/page.jsx`: `generateStaticParams()` returning `[]` → built on first visit, then served from the cache until an admin change revalidates the `videos` tag (same as the homepage).
+- `proxy.js`: the matcher also catches `/video/<not an 11-character id>` and `/category/<not a slug>` (only those; normal visits don't run it) and answers them with the site's ready-made not-found page (404), so they never reach the cache. Well-formed made-up ids are cached as 404 pages under the `videos` tag (cleared by the next admin change, dropped after 31 days unused).
+- Channel pages stay dynamic (they read `?category=`); moving that filter into the address would be a separate change.
+- A failed experiment, for the record: calling `connection()` before `notFound()` to avoid caching made-up ids turns them into 500 errors.
+
+**Checked locally** (`npx next start`, live database, read-only)
+- Build: `○ /`, `● /category/[slug]`, `● /video/[id]`.
+- Real video and topic pages: first visit MISS, then HIT (also with `?utm=`); a made-up 11-character id: 404, cached; `/video/bad`, too long, `%61bc`, an extra path part, `/category/Politics`, `/category/a%20b`: 404 from the static not-found page, nothing stored.
+- Title, description, canonical, JSON-LD, headings and story links of 2 video and 2 topic pages identical to the live site. Moving between pages in the browser works (home → video → topic).
+- Not testable locally: that an admin save clears the cached pages on Vercel (same mechanism as the homepage). Owner to check live: edit a note, see it on that video page straight away.
+

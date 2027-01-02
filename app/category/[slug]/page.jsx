@@ -14,6 +14,13 @@ async function findCategory(slug) {
   return { categories, category: categories.find((c) => c.slug === slug) || null };
 }
 
+// Ready-made pages, like the homepage and video pages: built on the first
+// visit, served from Vercel's cache until an admin change revalidates the
+// "videos" tag. Slugs of the wrong shape are turned away in proxy.js first.
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const { category } = await findCategory(slug);
