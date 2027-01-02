@@ -508,7 +508,7 @@ A dependency/runtime check against what is current as of October 2026. Conclusio
 ### Node.js on Vercel
 
 - Vercel **disabled Node 20 on 2026-10-01**. Existing deployments keep running; **new deployments fail** if the project is still on 20.
-- [x] Verify Project Settings → Node.js Version is 22.x or 24.x (done 2026-10-27: 24.x). Setting `engines` in `package.json` is still optional and open.
+- [x] Verify Project Settings → Node.js Version is 22.x or 24.x (done 2026-10-27: 24.x). `engines` in `package.json` set to `24.x` (done 2027-01-02, see "Repo Housekeeping — 2027-01-02").
 
 ### Deferred, with reasons
 
@@ -658,7 +658,7 @@ Moved here from `CLAUDE.md` on 2026-11-20 (owner's choice). Not planned; picked 
 - [ ] Rate-limit consolidation (the suggestion form and admin login each have their own table).
 - [ ] Moving from `unstable_cache` to `use cache`.
 - [ ] Other header designs from the October header mockups.
-- [ ] Repo housekeeping: an `engines` field in `package.json` and a `.gitattributes` file (would stop the LF/CRLF warnings on every commit).
+- [x] Repo housekeeping: an `engines` field in `package.json` and a `.gitattributes` file (would stop the LF/CRLF warnings on every commit) (done 2027-01-02, see "Repo Housekeeping — 2027-01-02").
 
 ---
 
@@ -810,7 +810,7 @@ Quick check of the live site after the credentials fix.
 
 **Open observation:** the first request to an uncached page took about 6 seconds (homepage, `/api/feed`, a video page) and about 0.2–0.5 s afterwards. Probably cache misses after invalidation or a cold function on Hobby; not investigated.
 - [x] Look into the ~6 s cold-cache first load (investigated and partly fixed 2026-10-27, see "Homepage Speed" below).
-- [ ] Optionally add `"engines": { "node": ">=22" }` to `package.json` so the Node version is pinned in the repo (not done).
+- [x] Optionally add `"engines"` to `package.json` so the Node version is pinned in the repo (done 2027-01-02, see "Repo Housekeeping — 2027-01-02").
 
 ## ⚡ Homepage Speed — 2026-10-27
 
@@ -841,7 +841,7 @@ Investigated the ~6 s first load of uncached pages. Pushed as `b3d3b61`.
 Repo clean-up is done (27 `_old` backups, two unused icons and `/api/videos` removed; env var names fixed in README and `.env.example`). These items sit outside the repo and are **parked by the owner for later review**:
 - [x] Review the paused duplicate Supabase project "GroundReport" (Tokyo) and delete it if unused. **Deleted 2026-11-19.**
 - [x] In the Vercel dashboard (Settings → Environment Variables), check for a leftover `DATABASE_URL`; the code reads only `POSTGRES_PRISMA_URL`, `POSTGRES_URL_NON_POOLING`, `YOUTUBE_API_KEY` and `ADMIN_PASSWORD`. The Claude Code connector cannot see this project, so this needs a manual check. **Done 2026-11-19:** the owner checked and no `DATABASE_URL` remains in Vercel (a project-wide search found nothing in the code reading it).
-- [ ] Optional: add a `.gitattributes` (for example `* text=auto`) to silence Git's "LF will be replaced by CRLF" warnings on Windows.
+- [x] Optional: add a `.gitattributes` (done 2027-01-02, see "Repo Housekeeping — 2027-01-02") to silence Git's "LF will be replaced by CRLF" warnings on Windows.
 
 ## 🔎 On-site Search — 2026-10-28
 
@@ -1461,3 +1461,11 @@ Owner asked for the Prisma 5 → 7 upgrade (maintenance: Prisma 5 gets no more f
 - Compared with the live site (still Prisma 5): `/api/feed` pages 0, 48 and 96 **byte-identical**; the same story links on the homepage, a category, a channel, search in English and in Hindi, the 404 page; same description, dates and names in two video pages' JSON-LD; same sitemap addresses.
 - Admin API with a short-lived test session (deleted afterwards): videos 310, suggestions 6, categories 22, matching the database; stats (grouped counts) complete; an update to a missing id gives 404; the admin pages load. No writes were made.
 - Deploy safety: Vercel builds the sitemap from the database, so if the new connection failed on Vercel the build would fail and the current site would stay live.
+
+**Pushed as `608169a`; checked live after the deploy (2027-01-02):** Vercel build succeeded (it reads the database for the sitemap). Pages, feed, sitemap, 404, admin 307/401, bad feed offset 400 and the old-link 308 all as before; searches for made-up words (new cache keys, so real database queries) answer in about 0.2 s; CSP present. Vercel runtime logs could not be read from here (the Vercel connector does not see the project). Owner made a small edit in the live admin: it saved fine, so writes work on Prisma 7 too. Upgrade complete.
+
+## 🧹 Repo Housekeeping — 2027-01-02
+
+- **`.gitattributes`:** `* text=auto eol=lf`, plus `binary` for fonts and images. Git now keeps LF in the repository and in the working folder whatever `core.autocrlf` says (this machine has `true` in Git for Windows' system config), so the "LF will be replaced by CRLF" warnings stop. The repository already stored every text file as LF; the 15 files checked out as CRLF were converted to LF in place (no content change; `git add --renormalize .` changed nothing else). `git ls-files --eol`: 92 text files `i/lf w/lf`, 10 binary.
+- **`engines`:** `"node": "24.x"` in `package.json`, matching Vercel's project setting (24.x) and local Node 24.24; Prisma 7 needs 20.19+, 22.12+ or 24+. Vercel follows this field over the dashboard setting, so the Node version now lives in the repo.
+- Local build passes, homepage still `○ /`; `npm audit` 0.

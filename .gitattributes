@@ -1,0 +1,12 @@
+# Keep LF line endings everywhere, in the repository and in the working folder,
+# whatever the machine's core.autocrlf says. Stops the "LF will be replaced by
+# CRLF" warnings on Windows; Vercel builds on Linux and expects LF anyway.
+* text=auto eol=lf
+
+# Binary files: never touch their bytes.
+*.woff2 binary
+*.png   binary
+*.ico   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
