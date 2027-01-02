@@ -5,6 +5,7 @@ import { readJson, badBody } from "../../../../../lib/http";
 import { normalizePlace } from "../../../../../lib/places";
 import { pingIndexNow } from "../../../../../lib/indexnow";
 import { requireAdmin } from "../../../../../lib/adminAuth";
+import { MAX_ADMIN_VIDEOS } from "../../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 // Deleting stays one video at a time on purpose. Unknown ids are ignored.
 // Like the single-video routes: clears the "videos" cache and tells Bing.
 
-const MAX_IDS = 500;
+const MAX_IDS = MAX_ADMIN_VIDEOS;
 const MAX_PLACE_LENGTH = 100;
 const LANGUAGES = { hi: "hi", en: "en", "": null };
 const STATUSES = ["published", "hidden"];

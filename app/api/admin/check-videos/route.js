@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/prisma";
 import { checkVideoAvailability } from "../../../../lib/youtube";
 import { requireAdmin } from "../../../../lib/adminAuth";
+import { MAX_ADMIN_VIDEOS } from "../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function POST(request) {
       channel: { select: { name: true } },
     },
     orderBy: { addedAt: "desc" },
-    take: 500,
+    take: MAX_ADMIN_VIDEOS,
   });
 
   let results;

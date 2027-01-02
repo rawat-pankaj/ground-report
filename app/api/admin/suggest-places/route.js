@@ -3,10 +3,11 @@ import { prisma } from "../../../../lib/prisma";
 import { suggestPlacesForVideos } from "../../../../lib/youtube";
 import { suggestPlace } from "../../../../lib/places";
 import { requireAdmin } from "../../../../lib/adminAuth";
+import { MAX_ADMIN_VIDEOS } from "../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
 
-const MAX_SCAN = 500;
+const MAX_SCAN = MAX_ADMIN_VIDEOS;
 
 // Read-only scan for Admin -> Places: suggests a place for every video whose
 // Place is empty. Nothing is saved here; the admin reviews the list and saving

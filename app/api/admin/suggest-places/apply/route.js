@@ -5,10 +5,11 @@ import { readJson, badBody } from "../../../../../lib/http";
 import { normalizePlace } from "../../../../../lib/places";
 import { pingIndexNow } from "../../../../../lib/indexnow";
 import { requireAdmin } from "../../../../../lib/adminAuth";
+import { MAX_ADMIN_VIDEOS } from "../../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
 
-const MAX_ITEMS = 500;
+const MAX_ITEMS = MAX_ADMIN_VIDEOS;
 const MAX_PLACE_LENGTH = 100;
 
 // Saves the places the admin approved on Admin -> Places. Each place is only

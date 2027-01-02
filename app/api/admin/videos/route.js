@@ -7,7 +7,7 @@ import { normalizePlace } from "../../../../lib/places";
 import { pingIndexNow } from "../../../../lib/indexnow";
 import { requireAdmin } from "../../../../lib/adminAuth";
 import { parseVideoId } from "../../../../lib/videoId";
-import { normalizeLanguage, normalizeBeatTags } from "../../../../lib/videoFields";
+import { normalizeLanguage, normalizeBeatTags, MAX_ADMIN_VIDEOS } from "../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +77,7 @@ export async function GET(request) {
   const videos = await prisma.video.findMany({
     include: { channel: true, categories: { include: { category: true } } },
     orderBy: [{ featured: "desc" }, { addedAt: "desc" }],
-    take: 500,
+    take: MAX_ADMIN_VIDEOS,
   });
   return NextResponse.json({ videos });
 }

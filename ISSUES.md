@@ -1558,3 +1558,14 @@ From the code review. No change on screen and no database change.
 **Checked locally** (`npx next start`, live database, read-only): build passes (`○ /`, `● /category/[slug]`, `● /video/[id]`); `/api/feed` answers byte-identical to live for offsets 0/48/96, two categories and a channel, and the same 400 for a bad offset; homepage, a topic page, a channel page (with and without `?category=`), a video page, search, empty search and the 404 page identical to live (titles, headings, canonical, links); in the browser "Load more" adds 48 stories and the topic chips link to `/category/<slug>`; no console errors.
 Not testable without writing: the admin routes that changed (adding a video, editing a video, adding a category). They build, and the helpers are the same code moved; owner's next normal admin use covers them.
 
+
+**Pushed as `02bb50e`; checked live (2027-01-02):** all public pages 200 (channel with and without `?category=`), `/video/bad` 404, admin 307/401; `/api/feed` offset 48 returns 48 stories, category and channel feeds 200, a bad offset 400; `?language=hi` now returns the same as all stories; topic chips link to `/category/<slug>`. After warm-up, homepage, video, topic and feed from the cache in about 0.13–0.2 s (first requests right after the deploy were slower while new copies were built).
+
+**Owner added a new video after `02bb50e` (2027-01-02): works.** Saved with language "hi" and beat tags cleaned by `lib/videoFields.js`, place "Jammu & Kashmir", published; the channel's `lastBrowsedAt` left untouched (no longer written); the video page is live (200) and on the homepage.
+
+## 📏 Admin Video Caps Raised (X6) — 2027-01-02
+
+From the code review: Published Videos, Link check and Places read at most 500 videos (Notes 1000, bulk edit 500 ids), so past 500 the oldest would have dropped off silently. Now one cap, `MAX_ADMIN_VIDEOS = 5000` in `lib/videoFields.js`, used by `/api/admin/videos` (GET), `check-videos`, `check-notes`, `suggest-places` (+ `apply`) and `videos/bulk`. A full Link check of 5000 videos would cost 100 YouTube quota units (of 10,000 a day).
+
+**Checked locally** (`npx next start`, live database, read-only, 10-minute test session, deleted): build passes; Published Videos list 312 videos (all); Link check checked 312, 0 problems; Places scan 78 without a place, 0 suggestions; Notes check 62 notes; bulk edit with no body refused (400). About 20 YouTube quota units used.
+

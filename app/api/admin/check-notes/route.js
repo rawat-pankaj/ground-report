@@ -3,6 +3,7 @@ import { prisma } from "../../../../lib/prisma";
 import { getVideoSnippets } from "../../../../lib/youtube";
 import { classifyNote } from "../../../../lib/noteCheck";
 import { requireAdmin } from "../../../../lib/adminAuth";
+import { MAX_ADMIN_VIDEOS } from "../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function POST(request) {
       channel: { select: { name: true } },
     },
     orderBy: { addedAt: "desc" },
-    take: 1000,
+    take: MAX_ADMIN_VIDEOS,
   });
 
   let snippets;
