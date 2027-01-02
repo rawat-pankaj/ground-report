@@ -1569,3 +1569,13 @@ From the code review: Published Videos, Link check and Places read at most 500 v
 
 **Checked locally** (`npx next start`, live database, read-only, 10-minute test session, deleted): build passes; Published Videos list 312 videos (all); Link check checked 312, 0 problems; Places scan 78 without a place, 0 suggestions; Notes check 62 notes; bulk edit with no body refused (400). About 20 YouTube quota units used.
 
+
+**Pushed as `3868abf`; owner checked live (2027-01-02):** Admin → Published Videos shows all 312 videos.
+
+## 🗂️ Index on Video.channelId (S4) — 2027-01-02
+
+From the code review (Supabase performance advisor: "Unindexed foreign keys", INFO). Owner asked to add it after the explanation (gain negligible at 312 videos; grows with the catalogue).
+- `prisma/sql/2027-01-02-video-channel-index.sql`: `CREATE INDEX IF NOT EXISTS "Video_channelId_idx" ON "Video" ("channelId");` — **run by the owner in the Supabase SQL editor (2027-01-02).**
+- `prisma/schema.prisma`: `@@index([channelId])` on Video (Prisma's default name matches).
+- Checked: the index exists; the "unindexed foreign key" advisor note is gone; counting one channel's published videos now reads that channel's 32 rows through the index instead of all 312 (0.33 ms vs 0.47 ms). The advisor now shows "Unused index" (INFO) only because the index is new; it clears once the site's queries use it. Build passes.
+

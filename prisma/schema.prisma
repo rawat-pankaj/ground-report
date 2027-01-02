@@ -37,6 +37,8 @@ model Video {
   channelId      String
   channel        Channel   @relation(fields: [channelId], references: [id])
   categories     VideoCategory[]
+
+  @@index([channelId]) // added by prisma/sql/2027-01-02-video-channel-index.sql
 }
 
 model Nomination {
