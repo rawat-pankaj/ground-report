@@ -26,7 +26,7 @@ database still carry that name.)
   nominations (reader suggestions), and two small tables that rate-limit the
   suggestion form and admin login.
 
-**Stack:** Next.js 16 (App Router), React 19, Tailwind 3, Prisma 5, Postgres on
+**Stack:** Next.js 16 (App Router), React 19, Tailwind 3, Prisma 7, Postgres on
 Supabase, hosted on Vercel. Use Node 22 or newer.
 
 ## 1. Get a YouTube API key (free)
@@ -56,7 +56,7 @@ This gives you 10,000 free quota units a day (see "Notes on the YouTube API quot
    If you would rather paste SQL into Supabase's SQL editor, this prints it:
 
    ```bash
-   npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script
+   npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
    ```
 
 5. In Supabase, turn on **Row Level Security** for all seven tables. The site

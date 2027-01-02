@@ -1415,7 +1415,7 @@ Still holding from the 2026-11-20 test: admin pages redirect to login and admin 
 ## 📦 Upgrade Review and Small Updates — 2026-12-31
 
 **Review (read only):**
-- **Prisma 5.22.0 (Nov 2024) is no longer maintained.** Prisma 5 has had no release since; current lines are 6.x (last Apr 2026), 7.x (`@prisma/client` 7.10.1) and 8.0 (Dec 2026). Low risk today (server only, own database, no advisory against 5.22). Upgrading to 7 changes how it connects (config file, separate driver), so it's half a day to a day of work. Plan it as its own change, after React 19.
+- **Prisma 5.22.0 (Nov 2024) is no longer maintained.** Prisma 5 has had no release since; current lines are 6.x (last Apr 2026), 7.x (`@prisma/client` 7.10.1) and 8.0 (Dec 2026). Low risk today (server only, own database, no advisory against 5.22). Upgrading to 7 changes how it connects (config file, separate driver), so it's half a day to a day of work. Plan it as its own change, after React 19. **Done 2027-01-02** (see "Prisma 7 Upgrade — 2027-01-02").
 - React 18 → 19: **done 2027-01-02** (see "React 19 Upgrade — 2027-01-02").
 - Fine as they are:
   - Next.js 16.5.3; Node 24.24 locally and 24.x on Vercel (supported to April 2028); npm 11.21.
@@ -1440,3 +1440,24 @@ Still holding from the 2026-11-20 test: admin pages redirect to login and admin 
 **Done:** `react` and `react-dom` ^18.3.1 → ^19.3.1. `npm ls` shows a single React; `npm audit` 0 vulnerabilities.
 
 **Checked locally (`npx next start`, port 3123):** build passes with no warnings (the React 18 notice is gone); homepage still `○ /`. Homepage, video, category, channel, search, about, suggest (both tabs) and admin login 200; unknown page 404 with the latest stories; `/admin` 307, admin API 401, feed bad offset 400, `/?category=` 308; CSP present. In the browser: grid, category menu, infinite scroll, header date, video note and player all work; no React or hydration errors in the console (only the Vercel Analytics/Speed Insights scripts, which exist only on Vercel).
+
+**Pushed as `4bb5e1b`; checked live after the deploy (2027-01-02):** all the same addresses give the same answers (pages 200, unknown page 404, `/admin` 307, admin API 401, bad feed offset 400, `/?category=` 308, sitemap 200); CSP and HSTS present, no `X-Powered-By`; homepage served from cache (`x-vercel-cache: HIT`). In the browser: homepage grid and infinite scroll, a video page with its note and player, no console errors.
+
+## 🗄️ Prisma 7 Upgrade — 2027-01-02
+
+Owner asked for the Prisma 5 → 7 upgrade (maintenance: Prisma 5 gets no more fixes; Prisma 7 drops the Rust engine, so functions are smaller and start faster).
+
+**What changed**
+- `prisma` (dev) and `@prisma/client` 5.22.0 → **7.10.1**, exact pins; new `@prisma/adapter-pg` 7.10.1 (brings `pg` 8.23).
+- `prisma/schema.prisma`: generator `prisma-client` with `output = "../lib/generated/prisma"`; the datasource no longer holds the addresses. `lib/generated` is git-ignored (generated on install and in the build).
+- New `prisma.config.mjs` (CLI only): loads `.env` with Node's `process.loadEnvFile` when present and uses the direct address; no new dependency.
+- `lib/prisma.js`: `new PrismaClient({ adapter: new PrismaPg(...) })`. The pooled address is taken apart into host/port/user/password/database, so `pgbouncer=true` is dropped and TLS is always on without certificate checks (same as Prisma 5; `pg` would otherwise turn `sslmode=require` into full verification and fail on Supabase's pooler certificate, and with no sslmode it would not encrypt at all). Pool of 5 per server instance; Supavisor does the real pooling.
+- **Security finding during the install:** the Prisma 7.10.1 CLI depends on `effect` 3.20.0 (ReDoS, GHSA-7589-6fvf-x4pw) and `mysql2` 3.24.4 (MySQL-only SQL injection, GHSA-f763-mv98-7rv9): 4 high alerts, build time only. `npm audit` only offered `--force` to Prisma 8.0.2 (released 31 Dec 2026, a rewrite; not adopted). Fixed with `package.json` `overrides`: `effect` 3.22.6, `mysql2` 3.26.7. `npm audit`: 0 vulnerabilities.
+- README: Prisma 7, and the `migrate diff` flag renamed (`--to-schema`).
+- Unchanged: all queries, `$queryRaw` in search, the P2025 "not found" check, the database itself (no SQL to run).
+
+**Checked locally (`npx next start`, port 3123, live database, read-only)**
+- Build passes with no warnings; homepage still `○ /`; the sitemap (built from the database) generates.
+- Compared with the live site (still Prisma 5): `/api/feed` pages 0, 48 and 96 **byte-identical**; the same story links on the homepage, a category, a channel, search in English and in Hindi, the 404 page; same description, dates and names in two video pages' JSON-LD; same sitemap addresses.
+- Admin API with a short-lived test session (deleted afterwards): videos 310, suggestions 6, categories 22, matching the database; stats (grouped counts) complete; an update to a missing id gives 404; the admin pages load. No writes were made.
+- Deploy safety: Vercel builds the sitemap from the database, so if the new connection failed on Vercel the build would fail and the current site would stay live.
