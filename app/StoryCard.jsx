@@ -5,19 +5,6 @@ import { displayTitle } from "../lib/title";
 // "Load more" batches (app/LoadMore.jsx) and the search results. Pure and
 // prop-driven so it works in both.
 
-export function timeAgo(date) {
-  if (!date) return "";
-  const diffMs = Date.now() - new Date(date).getTime();
-  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (days <= 0) return "today";
-  if (days === 1) return "1 day ago";
-  if (days < 7) return `${days} days ago`;
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks} week${weeks > 1 ? "s" : ""} ago`;
-  const months = Math.floor(days / 30);
-  return `${months} month${months > 1 ? "s" : ""} ago`;
-}
-
 // "26 Oct 2026". Fixed to India time so the server render and the client-side
 // "Load more" render always agree on the day.
 const dateFormat = new Intl.DateTimeFormat("en-IN", {

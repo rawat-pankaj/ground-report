@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import {
   PAGE_SIZE,
-  cleanLanguage,
   getCategories,
   getHero,
   getFeedPage,
@@ -37,16 +36,14 @@ export async function GET(request) {
     return NextResponse.json(page, { headers: CACHE_HEADERS });
   }
 
-  const language = cleanLanguage(params.get("language"));
-
   // Same whitelist the pages use: unknown categories fall back to "all".
   const categories = await getCategories();
   const category = categories.some((c) => c.slug === requested) ? requested : "";
 
-  // The homepage only shows (and so only excludes) the featured hero when no
-  // filter is active; mirror that so the two lists never overlap or skip.
-  const hero = !language && !category ? await getHero() : null;
+  // The homepage shows (and so excludes) the featured hero; category pages
+  // don't. Mirror that so the two lists never overlap or skip.
+  const hero = !category ? await getHero() : null;
 
-  const page = await getFeedPage(language, category, offset, hero?.id || null);
+  const page = await getFeedPage(category, offset, hero?.id || null);
   return NextResponse.json(page, { headers: CACHE_HEADERS });
 }

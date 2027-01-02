@@ -3,16 +3,9 @@ import { revalidateTag } from "next/cache";
 import { prisma } from "../../../../lib/prisma";
 import { readJson, badBody } from "../../../../lib/http";
 import { requireAdmin } from "../../../../lib/adminAuth";
+import { slugify } from "../../../../lib/slug";
 
 export const dynamic = "force-dynamic";
-
-function slugify(name) {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 export async function GET(request) {
   const denied = await requireAdmin(request);

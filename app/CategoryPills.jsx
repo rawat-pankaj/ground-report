@@ -7,17 +7,13 @@ const VISIBLE_COUNT = 8;
 
 // Where a chip links. On a channel page (basePath "/channel/<slug>") chips filter
 // within the channel with ?category=. Elsewhere a category has its own page,
-// /category/<slug>, and "All" is the homepage. Old ?language= links keep the
-// query-string form, since category pages don't filter by language.
-function hrefFor(basePath, language, category) {
+// /category/<slug>, and "All" is the homepage.
+function hrefFor(basePath, category) {
   if (basePath) return category ? `${basePath}?category=${category}` : basePath;
-  if (!language) return category ? `/category/${category}` : "/";
-  const p = new URLSearchParams({ language });
-  if (category) p.set("category", category);
-  return "/?" + p.toString();
+  return category ? `/category/${category}` : "/";
 }
 
-export default function CategoryPills({ categories, language = "", category, basePath = "" }) {
+export default function CategoryPills({ categories, category, basePath = "" }) {
   const topSlugs = categories.slice(0, VISIBLE_COUNT).map((c) => c.slug);
   const activeIsHidden = category && !topSlugs.includes(category);
 
@@ -48,7 +44,7 @@ export default function CategoryPills({ categories, language = "", category, bas
     <div className={"filter-strip-wrap" + (atEnd ? " at-end" : "")}>
       <div className="filter-strip" ref={stripRef} onScroll={updateEnd}>
         <Link
-          href={hrefFor(basePath, language, "")}
+          href={hrefFor(basePath, "")}
           className={"tag " + (category === "" ? "tag-active" : "")}
         >
           All
@@ -56,7 +52,7 @@ export default function CategoryPills({ categories, language = "", category, bas
         {visible.map((c) => (
           <Link
             key={c.id}
-            href={hrefFor(basePath, language, c.slug)}
+            href={hrefFor(basePath, c.slug)}
             className={"tag " + (category === c.slug ? "tag-active" : "")}
           >
             {c.name}

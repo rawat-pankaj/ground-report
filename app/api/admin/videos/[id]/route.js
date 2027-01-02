@@ -5,23 +5,7 @@ import { readJson, badBody, isNotFound } from "../../../../../lib/http";
 import { normalizePlace } from "../../../../../lib/places";
 import { pingIndexNow } from "../../../../../lib/indexnow";
 import { requireAdmin } from "../../../../../lib/adminAuth";
-
-function normalizeLanguage(input) {
-  if (!input) return null;
-  const v = input.trim().toLowerCase();
-  if (v === "hi" || v === "hindi" || v === "हिंदी") return "hi";
-  if (v === "en" || v === "english") return "en";
-  return input.trim();
-}
-
-function normalizeBeatTags(input) {
-  if (!input) return null;
-  const cleaned = input
-    .split(",")
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-  return cleaned.length ? [...new Set(cleaned)].join(", ") : null;
-}
+import { normalizeLanguage, normalizeBeatTags } from "../../../../../lib/videoFields";
 
 const VALID_VIDEO_STATUSES = ["published", "hidden"];
 const MAX_NOTE_LENGTH = 1000;

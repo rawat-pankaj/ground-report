@@ -1542,3 +1542,19 @@ From the code review (S1). Video and category pages were built on every visit (0
 - Title, description, canonical, JSON-LD, headings and story links of 2 video and 2 topic pages identical to the live site. Moving between pages in the browser works (home → video → topic).
 - Not testable locally: that an admin save clears the cached pages on Vercel (same mechanism as the homepage). Owner to check live: edit a note, see it on that video page straight away.
 
+
+**Pushed as `6fc4bea`; checked live (2027-01-02):** video and topic pages from the cache in about 0.14–0.18 s (first visit after a change about 0.2–1 s); `/video/bad`, `/category/Politics`, `/category/nosuchtopic` 404; a made-up 11-character id cached as 404; homepage, About, Suggest, search, feed, a channel page, sitemap unchanged; admin 307/401; old `/?category=` 308. **Admin save clears cached pages:** owner added "TEST" to a note (E31K_2Nxtp8); the next live request answered REVALIDATED with the new text, then HIT.
+
+## 🧽 Old Code Tidy-up (S3 and small items) — 2027-01-02
+
+From the code review. No change on screen and no database change.
+- **Language filter removed** (no page had used it since the filter's UI went): `cleanLanguage` and the language argument of `getFeedPage` (`lib/feed.js`; now `getFeedPage(category, offset, excludeId)`), the `language` parameter of `/api/feed`, the `language` prop of `app/LoadMore.jsx` and the old `/?language=` link form in `app/CategoryPills.jsx`. One cache dimension fewer. An old `?language=` link still opens the homepage (canonical `/`); `/api/feed?language=hi` now returns all stories.
+- `timeAgo()` removed from `app/StoryCard.jsx` (never called).
+- `normalizeLanguage`/`normalizeBeatTags`: one copy in the new `lib/videoFields.js` instead of one in each of `app/api/admin/videos/route.js` and `.../videos/[id]/route.js`.
+- Categories route uses `slugify` from `lib/slug.js` instead of its own copy: same slug for all 22 existing names (checked), and accents are now dropped ("Café" → "cafe").
+- `Channel.lastBrowsedAt` is no longer written when videos are added (it was never read). The column stays; it could be dropped later with SQL.
+- **Not changed (owner to decide):** beat tags are saved on all 310 videos but never shown or searched: add them to search, or stop asking for them.
+
+**Checked locally** (`npx next start`, live database, read-only): build passes (`○ /`, `● /category/[slug]`, `● /video/[id]`); `/api/feed` answers byte-identical to live for offsets 0/48/96, two categories and a channel, and the same 400 for a bad offset; homepage, a topic page, a channel page (with and without `?category=`), a video page, search, empty search and the 404 page identical to live (titles, headings, canonical, links); in the browser "Load more" adds 48 stories and the topic chips link to `/category/<slug>`; no console errors.
+Not testable without writing: the admin routes that changed (adding a video, editing a video, adding a category). They build, and the helpers are the same code moved; owner's next normal admin use covers them.
+

@@ -123,7 +123,7 @@ export default async function FeedPage() {
   // getHero() and getCategories() take no arguments (one cache entry each), so
   // they run side by side.
   const [categories, hero] = await Promise.all([getCategories(), getHero()]);
-  const { videos, hasMore } = await getFeedPage("", "", 0, hero?.id || null);
+  const { videos, hasMore } = await getFeedPage("", 0, hero?.id || null);
 
   return (
     <div>

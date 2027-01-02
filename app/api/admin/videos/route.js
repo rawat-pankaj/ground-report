@@ -7,25 +7,9 @@ import { normalizePlace } from "../../../../lib/places";
 import { pingIndexNow } from "../../../../lib/indexnow";
 import { requireAdmin } from "../../../../lib/adminAuth";
 import { parseVideoId } from "../../../../lib/videoId";
+import { normalizeLanguage, normalizeBeatTags } from "../../../../lib/videoFields";
 
 export const dynamic = "force-dynamic";
-
-function normalizeLanguage(input) {
-  if (!input) return null;
-  const v = input.trim().toLowerCase();
-  if (v === "hi" || v === "hindi" || v === "हिंदी") return "hi";
-  if (v === "en" || v === "english") return "en";
-  return input.trim();
-}
-
-function normalizeBeatTags(input) {
-  if (!input) return null;
-  const cleaned = input
-    .split(",")
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-  return cleaned.length ? [...new Set(cleaned)].join(", ") : null;
-}
 
 const MAX_PLACE_LENGTH = 100;
 
@@ -131,7 +115,7 @@ export async function POST(request) {
 
   const channelRow = await prisma.channel.upsert({
     where: { youtubeChannelId: channel.youtubeChannelId },
-    update: { lastBrowsedAt: new Date(), ...(existing?.slug ? {} : { slug }) },
+    update: existing?.slug ? {} : { slug },
     create: {
       youtubeChannelId: channel.youtubeChannelId,
       name: channel.name,

@@ -41,7 +41,7 @@ export default async function CategoryPage({ params }) {
   const { categories, category } = await findCategory(slug);
   if (!category) notFound();
 
-  const { videos, hasMore } = await getFeedPage("", category.slug, 0, null);
+  const { videos, hasMore } = await getFeedPage(category.slug, 0, null);
   const count = category._count.videos;
 
   return (

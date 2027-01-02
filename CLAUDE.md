@@ -14,7 +14,7 @@ Hand-curated portal of independent Indian YouTube journalism. Nothing appears on
 ## Site map
 - Public: `/` (static homepage), `/category/<slug>`, `/channel/<slug>`, `/video/<youtubeVideoId>`, `/search`, `/suggest`, `/about`, a custom 404 (`app/not-found.jsx`, shows the latest stories), `sitemap.xml`, `robots.txt`.
 - Admin (`/admin/...`): Published Videos, Suggested Videos, Add video, Add channel, Categories, Places (backfill), Stats, Link check, login.
-- `lib/`: `feed.js` (all cached public queries), `youtube.js`, `videoId.js` (YouTube video id from a link; shared by the browser and the server), `places.js` (suggest + normalise places), `draftNote.js` (draft notes from YouTube descriptions), `slug.js`, `search.js`, `session.js`, `adminAuth.js`, `adminMarker.js`, `indexnow.js`, `http.js`, `title.js`.
+- `lib/`: `feed.js` (all cached public queries), `youtube.js`, `videoId.js` (YouTube video id from a link; shared by the browser and the server), `videoFields.js` (language and beat-tag clean-up for the admin video routes), `places.js` (suggest + normalise places), `draftNote.js` (draft notes from YouTube descriptions), `slug.js`, `search.js`, `session.js`, `adminAuth.js`, `adminMarker.js`, `indexnow.js`, `http.js`, `title.js`.
 
 ## Architecture rules that matter
 - **Caching:** public data goes through `unstable_cache` with the tag `"videos"` (in `lib/feed.js`). **Every admin route that writes data must call `revalidateTag("videos")`.** No time-based revalidation (the sitemap is the exception: hourly). Vercel's data cache survives deploys: after a schema change, one small admin change refreshes cached pages.
